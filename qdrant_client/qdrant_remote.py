@@ -1742,6 +1742,7 @@ class QdrantRemote(QdrantBase):
         exact: bool = True,
         shard_key_selector: Optional[types.ShardKeySelector] = None,
         timeout: Optional[int] = None,
+        consistency: Optional[types.ReadConsistency] = None,
         **kwargs: Any,
     ) -> types.CountResult:
         if self._prefer_grpc:
@@ -1751,6 +1752,9 @@ class QdrantRemote(QdrantBase):
             if isinstance(shard_key_selector, get_args_subscribed(models.ShardKeySelector)):
                 shard_key_selector = RestToGrpc.convert_shard_key_selector(shard_key_selector)
 
+            if isinstance(consistency, get_args_subscribed(models.ReadConsistency)):
+                consistency = RestToGrpc.convert_read_consistency(consistency)
+
             response = self.grpc_points.Count(
                 grpc.CountPoints(
                     collection_name=collection_name,
@@ -1758,6 +1762,7 @@ class QdrantRemote(QdrantBase):
                     exact=exact,
                     shard_key_selector=shard_key_selector,
                     timeout=timeout,
+                    read_consistency=consistency,
                 ),
                 timeout=timeout if timeout is not None else self._timeout,
             ).result
@@ -1773,6 +1778,7 @@ class QdrantRemote(QdrantBase):
                 exact=exact,
                 shard_key=shard_key_selector,
             ),
+            consistency=consistency,
             timeout=timeout,
         ).result
         assert count_result is not None, "Count points returned None result"
